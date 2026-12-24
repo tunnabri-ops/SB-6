@@ -1,0 +1,4 @@
+node_modules/
+audit.jsonl
+*.log
+.DS_Store
