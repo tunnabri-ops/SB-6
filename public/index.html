@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SB-6 policy studio</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+  .muted { opacity: 0.75; }
+  textarea { width: 100%; min-height: 300px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+  input, select, button { font: inherit; padding: 0.35rem 0.6rem; }
+  input { flex: 1; }
+  .row { display: flex; gap: 0.5rem; margin: 0.75rem 0; flex-wrap: wrap; }
+  pre { background: rgba(127,127,127,0.12); padding: 0.75rem; overflow-x: auto; border-radius: 6px; }
+  .allow { color: #1a7f37; font-weight: 600; }
+  .deny { color: #cf222e; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>SB-6 policy studio</h1>
+<p class="muted">Edit a sandbox policy and ask what it would decide. This page only evaluates rules; it never runs a command.</p>
+<p id="doctor" class="muted">Checking backend…</p>
+<textarea id="policy" spellcheck="false"></textarea>
+<div class="row">
+  <select id="kind">
+    <option value="read">read path</option>
+    <option value="write">write path</option>
+    <option value="domain">domain</option>
+    <option value="command">command</option>
+  </select>
+  <input id="value" placeholder="~/.ssh/id_rsa, ./src, api.example.com, git status">
+  <button id="evaluate">Evaluate</button>
+  <button id="validate">Validate policy</button>
+</div>
+<pre id="result">No evaluation yet.</pre>
+<script>
+const policyEl = document.getElementById('policy');
+const resultEl = document.getElementById('result');
+
+fetch('/api/default-policy').then(r => r.json()).then(policy => {
+  policyEl.value = JSON.stringify(policy, null, 2);
+});
+fetch('/api/doctor').then(r => r.json()).then(report => {
+  document.getElementById('doctor').textContent =
+    'Backend on this host: ' + report.backend + (report.osEnforced ? ' (OS-enforced)' : ' (policy checks only)');
+});
+
+function readPolicy() {
+  try { return JSON.parse(policyEl.value); }
+  catch (error) { resultEl.textContent = 'Policy JSON error: ' + error.message; return null; }
+}
+
+document.getElementById('validate').addEventListener('click', async () => {
+  const policy = readPolicy();
+  if (!policy) return;
+  const res = await fetch('/api/validate', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ policy }),
+  });
+  const body = await res.json();
+  resultEl.textContent = body.valid ? 'Policy is valid.' : 'Invalid:\n- ' + body.errors.join('\n- ');
+});
+
+document.getElementById('evaluate').addEventListener('click', async () => {
+  const policy = readPolicy();
+  if (!policy) return;
+  const res = await fetch('/api/evaluate', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      policy,
+      kind: document.getElementById('kind').value,
+      value: document.getElementById('value').value,
+    }),
+  });
+  const body = await res.json();
+  if (body.error) { resultEl.textContent = 'Error: ' + body.error; return; }
+  resultEl.innerHTML = '';
+  const label = document.createElement('span');
+  label.className = body.allowed ? 'allow' : 'deny';
+  label.textContent = body.allowed ? 'ALLOW' : 'DENY';
+  resultEl.append(label, document.createTextNode(' - ' + body.reason));
+});
+</script>
+</body>
+</html>
