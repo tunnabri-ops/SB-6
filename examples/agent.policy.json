@@ -1,0 +1,21 @@
+{
+  "name": "coding-agent",
+  "filesystem": {
+    "allowRead": [],
+    "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg", "~/.config/gh"],
+    "allowWrite": ["."],
+    "denyWrite": [".git"]
+  },
+  "network": {
+    "mode": "proxy",
+    "allowDomains": ["registry.npmjs.org", "*.github.com", "pypi.org"],
+    "denyDomains": []
+  },
+  "commands": {
+    "allow": ["git status", "git diff", "npm test*", "node"],
+    "deny": ["rm", "curl", "wget", "ssh"]
+  },
+  "env": { "allow": ["PATH", "LANG", "TERM"], "set": { "CI": "1" } },
+  "limits": { "timeoutMs": 120000, "maxOutputBytes": 2097152 },
+  "requireOsSandbox": false
+}

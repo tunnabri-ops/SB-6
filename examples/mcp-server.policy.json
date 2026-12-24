@@ -1,0 +1,14 @@
+{
+  "name": "filesystem-mcp-server",
+  "filesystem": {
+    "allowRead": ["./documents"],
+    "denyRead": ["~"],
+    "allowWrite": ["./documents"],
+    "denyWrite": []
+  },
+  "network": { "mode": "off", "allowDomains": [], "denyDomains": [] },
+  "commands": { "allow": ["node"], "deny": [] },
+  "env": { "allow": ["PATH"], "set": {} },
+  "limits": { "timeoutMs": 60000, "maxOutputBytes": 1048576 },
+  "requireOsSandbox": true
+}
